@@ -53,7 +53,6 @@
     --tag-amber-border:#fed7aa;
     --row-deposit:#fafcff;
     --row-closing:#fff7ed;
-    --row-active:#eef4ff;
     --shadow:0 10px 30px rgba(15, 23, 42, .07);
     --radius:18px;
   }
@@ -94,7 +93,6 @@
     --tag-amber-border:#684421;
     --row-deposit:#121c2c;
     --row-closing:#2c2117;
-    --row-active:#1b2b48;
     --shadow:0 16px 38px rgba(0, 0, 0, .28);
   }
   *{box-sizing:border-box}
@@ -302,18 +300,6 @@
     color:var(--placeholder);
     font-weight:600;
   }
-  .mini-input{
-    width:100%;
-    min-width:94px;
-    border:1px solid var(--line);
-    border-radius:10px;
-    padding:7px 8px;
-    background:var(--control);
-    color:var(--text);
-    font:inherit;
-    font-weight:700;
-    text-align:right;
-  }
   .inline-input.text{
     min-width:180px;
     text-align:left;
@@ -330,13 +316,6 @@
     display:grid;
     grid-template-columns:1fr 110px;
     gap:10px;
-  }
-  .scenario-name{
-    min-width:180px;
-    text-align:left;
-  }
-  .table-action{
-    white-space:nowrap;
   }
   .results{
     display:grid;
@@ -614,7 +593,6 @@
   }
   tr.row-deposit{ background:var(--row-deposit); }
   tr.row-closing{ background:var(--row-closing); }
-  tr.row-active{ background:var(--row-active); }
   :root[data-theme="dark"] .btn.primary{
     color:#08111f;
   }
@@ -708,12 +686,12 @@
           <h3>Financing and Credits</h3>
           <div class="field"><label for="down">Down payment %</label><input id="down" placeholder="Enter %" inputmode="decimal"><small>Example format: 20</small></div>
           <div class="field"><label for="lockRate">Modeled rate %</label><input id="lockRate" placeholder="Enter rate" inputmode="decimal"><small>Used for the payment estimate.</small></div>
-          <div class="field"><label for="flexCash">Total builder/lender incentive</label><input id="flexCash" placeholder="Enter amount" inputmode="numeric"><small>Total incentive amount available.</small></div>
-          <div class="field"><label for="buydown">Incentive used for buydown</label><input id="buydown" placeholder="Enter amount" inputmode="numeric"><small>Remaining amount may offset cash-to-close.</small></div>
-          <div class="field"><label for="closingCostCredit">Incentive used toward closing costs</label><input id="closingCostCredit" placeholder="Auto remaining" inputmode="numeric"><small id="closingCreditHelp">Auto uses incentive after buydown, capped at closing costs.</small></div>
-          <div class="field status"><label>Incentive used toward upgrades</label><strong id="upgradeCredit">—</strong><span id="upgradeCreditHelp">Auto uses incentive remaining after closing costs and buydown.</span></div>
-          <div class="field status"><label>Unused incentive</label><strong id="unusedIncentive">—</strong><span id="incentiveHelp">Buydown, closing-cost, and upgrade credits cannot exceed total incentive.</span></div>
-          <div class="field"><label for="closingCosts">Closing costs</label><input id="closingCosts" placeholder="Enter amount" inputmode="numeric"><small id="closingHelp">Enter the lender estimate or your planning total.</small></div>
+          <div class="field"><label for="flexCash">Total builder/lender incentive</label><input id="flexCash" placeholder="Enter amount" inputmode="numeric"><small>Total incentive available for closing costs and rate buydown.</small></div>
+          <div class="field"><label for="closingCosts">Closing costs (excl. buydown points)</label><input id="closingCosts" placeholder="Enter amount" inputmode="numeric"><small id="closingHelp">Enter non-point closing costs from your lender estimate or closing disclosure.</small></div>
+          <div class="field"><label for="closingCostCredit">Incentive used toward closing costs</label><input id="closingCostCredit" placeholder="Auto full closing costs" inputmode="numeric"><small id="closingCreditHelp">Auto covers closing costs first, up to total incentive.</small></div>
+          <div class="field"><label for="buydown">Rate buydown cost (points)</label><input id="buydown" placeholder="Enter amount" inputmode="numeric"><small id="buydownHelp">Total point cost for the modeled rate; remaining incentive applies first.</small></div>
+          <div class="field status"><label>Incentive applied to buydown</label><strong id="buydownCredit">—</strong><span id="buydownCreditHelp">Auto uses incentive remaining after closing costs; any remainder is paid in cash.</span></div>
+          <div class="field status"><label>Unused incentive</label><strong id="unusedIncentive">—</strong><span id="incentiveHelp">Closing-cost and buydown credits cannot exceed total incentive.</span></div>
         </div>
 
         <div class="input-group">
@@ -780,7 +758,7 @@
           <div class="result warn">
             <div class="label">Remaining cash to close</div>
             <div class="value" id="cashToClose">—</div>
-            <div class="subvalue">Down payment + closing costs - prior deposits - closing-cost credit.</div>
+            <div class="subvalue">Down payment + closing costs + buydown - prior deposits - incentive used.</div>
           </div>
           <div class="result">
             <div class="label">Cash remaining</div>
@@ -919,9 +897,9 @@
           </tr>
           <tr>
             <td>Cash to close</td>
-            <td>Down payment + closing costs - deposits - closing-cost credit</td>
+            <td>Down payment + closing costs + buydown - deposits - incentive used</td>
             <td class="right" id="cashToCloseRow">—</td>
-            <td>Update closing costs, down payment, and incentive fields above when lender figures change.</td>
+            <td>Update closing costs, buydown, down payment, and incentive fields above when lender figures change.</td>
           </tr>
         </tbody>
       </table>
@@ -1078,14 +1056,6 @@
   const budgetIncomeIds = ['budgetIncomePerson1','budgetIncomePerson2'];
 
   const actuals = { endingBalances: {}, costs: {}, events: {} };
-  let activeScenario = '';
-  let scenarios = [
-    { id:'a', name:'A. 6.49% no buydown', rate:6.49, buydown:0, down:18, pmiRate:0.115, closingCostCredit:'' },
-    { id:'b', name:'B. 5.99% with $10k buydown', rate:5.99, buydown:10000, down:18, pmiRate:0.115, closingCostCredit:'' },
-    { id:'c', name:'C. 5.625% with $20k buydown', rate:5.625, buydown:20000, down:18, pmiRate:0.115, closingCostCredit:'' },
-    { id:'d', name:'D. 4.99% with $35k buydown', rate:4.99, buydown:35000, down:18, pmiRate:0.115, closingCostCredit:0 },
-    { id:'e', name:'E. 4.80% optimistic 780+ assumption', rate:4.80, buydown:35000, down:18, pmiRate:0.115, closingCostCredit:0 }
-  ];
 
   const moneyInputIds = new Set(fieldIds.filter(id => ![
     'down','lockRate','pmiRate','assessmentRatio','propertyTaxRate','monthsToClose','runwayStartMonth','runwayStartYear'
@@ -1244,18 +1214,18 @@
     const pitia = (Number.isFinite(pAndI) ? pAndI : 0) + monthlyPropertyTax + monthlyInsurance + pmiMonthly + hoa;
     const closingCosts = Math.max(0, source.closingCosts);
     const totalIncentive = Math.max(0, source.flexCash);
-    const buydown = clamp(source.buydown, 0, totalIncentive);
-    const maxClosingCredit = Math.max(0, totalIncentive - buydown);
-    const requestedClosingCredit = Number.isFinite(source.closingCostCredit) ? Math.max(0, source.closingCostCredit) : maxClosingCredit;
-    const closingCostCredit = Math.min(requestedClosingCredit, maxClosingCredit, closingCosts);
+    const buydown = Math.max(0, source.buydown);
+    const requestedClosingCredit = Number.isFinite(source.closingCostCredit) ? Math.max(0, source.closingCostCredit) : closingCosts;
+    const closingCostCredit = Math.min(requestedClosingCredit, closingCosts, totalIncentive);
+    const maxBuydownCredit = Math.max(0, totalIncentive - closingCostCredit);
+    const buydownCredit = Math.min(buydown, maxBuydownCredit);
+    const buydownOutOfPocket = Math.max(0, buydown - buydownCredit);
+    const incentiveUsed = closingCostCredit + buydownCredit;
+    const unusedIncentive = Math.max(0, totalIncentive - incentiveUsed);
     const contractDeposit = source.base * 0.05 + source.lot * 0.05 + source.structural * 0.20;
     const designDeposit = source.design * 0.20;
-    const maxUpgradeCredit = Math.max(0, source.design - designDeposit);
-    const requestedUpgradeCredit = Number.isFinite(source.upgradeCredit) ? Math.max(0, source.upgradeCredit) : Math.max(0, totalIncentive - buydown - closingCostCredit);
-    const upgradeCredit = Math.min(requestedUpgradeCredit, Math.max(0, totalIncentive - buydown - closingCostCredit), maxUpgradeCredit);
-    const unusedIncentive = Math.max(0, totalIncentive - buydown - closingCostCredit - upgradeCredit);
     const priorDeposits = contractDeposit + designDeposit;
-    const cashToClose = Math.max(0, downPaymentAmount + closingCosts - priorDeposits - closingCostCredit - upgradeCredit);
+    const cashToClose = Math.max(0, downPaymentAmount + closingCosts + buydown - priorDeposits - incentiveUsed);
     const monthsToClose = Math.max(0, Math.floor(source.monthsToClose));
     const savingsBeforeClose = Math.max(0, source.monthlySave) * monthsToClose;
     const remainingCash = source.cash + savingsBeforeClose - priorDeposits - cashToClose;
@@ -1266,8 +1236,8 @@
       autoMonthlyTax, monthlyPropertyTax, taxMethod: Number.isFinite(source.taxOverride) ? 'Manual override' : 'Auto formula',
       monthlyInsurance, hoa, pAndI, pmiRatePct, pmiMonthly, pitia, closingCosts,
       closingCostMethod: 'Single closing-cost total',
-      totalIncentive, buydown, closingCostCredit, upgradeCredit, unusedIncentive, contractDeposit, designDeposit,
-      priorDeposits, cashToClose, monthsToClose, savingsBeforeClose, remainingCash,
+      totalIncentive, buydown, buydownCredit, buydownOutOfPocket, closingCostCredit, incentiveUsed, unusedIncentive,
+      contractDeposit, designDeposit, priorDeposits, cashToClose, monthsToClose, savingsBeforeClose, remainingCash,
       buffer
     };
   }
@@ -1279,7 +1249,6 @@
       ratePct: defaultedNumber('lockRate', 0), pmiRatePct: defaultedNumber('pmiRate', ASSUMPTIONS.defaultPmiAnnualPct),
       flexCash: inputNumber('flexCash'), buydown: inputNumber('buydown'),
       closingCostCredit: hasValue('closingCostCredit') ? inputNumber('closingCostCredit') : NaN,
-      upgradeCredit: NaN,
       closingCosts: inputNumber('closingCosts'),
       cash: inputNumber('cash'), monthlySave: inputNumber('monthlySave'),
       monthsToClose: defaultedNumber('monthsToClose', 0),
@@ -1302,23 +1271,12 @@
     const flexibleExpenses = sumFields(flexibleExpenseIds);
     const budgetIncome = sumFields(budgetIncomeIds);
     const monthlyAvailableForSavings = budgetIncome - core.pitia - fixedExpenses - flexibleExpenses;
-    const scenarioResults = scenarios.map(scenario => {
-      const scenarioInputs = {
-        ...inputs,
-        downPct: Number.isFinite(parsedNumber(scenario.down)) ? parsedNumber(scenario.down) : inputs.downPct,
-        ratePct: Number.isFinite(parsedNumber(scenario.rate)) ? parsedNumber(scenario.rate) : inputs.ratePct,
-        pmiRatePct: Number.isFinite(parsedNumber(scenario.pmiRate)) ? parsedNumber(scenario.pmiRate) : inputs.pmiRatePct,
-        buydown: Number.isFinite(parsedNumber(scenario.buydown)) ? parsedNumber(scenario.buydown) : inputs.buydown,
-        closingCostCredit: Number.isFinite(parsedNumber(scenario.closingCostCredit)) ? parsedNumber(scenario.closingCostCredit) : NaN
-      };
-      return { ...scenario, model: calculateForInputs(scenarioInputs) };
-    });
     const warnings = [
       ...(core.buffer.level === 'danger' || core.buffer.level === 'warn' ? [core.buffer.label] : []),
       ...(inputs.downPct < 0 || inputs.downPct > 100 ? ['Down payment must be between 0% and 100%.'] : []),
       ...(inputs.ratePct < 0 ? ['Rate must be non-negative.'] : []),
       ...(inputs.monthsToClose < 0 ? ['Months to close must be a non-negative integer.'] : []),
-      ...(inputNumber('buydown') + (hasValue('closingCostCredit') ? inputNumber('closingCostCredit') : 0) > inputNumber('flexCash') ? ['Buydown plus closing-cost credit exceeds total incentive; credit is capped in calculations.'] : [])
+      ...(hasValue('closingCostCredit') && inputNumber('closingCostCredit') > inputNumber('flexCash') ? ['Closing-cost credit exceeds total incentive; credit is capped in calculations.'] : [])
     ];
     return {
       active: anyInput,
@@ -1327,9 +1285,7 @@
       inputs,
       core,
       budget: { budgetIncome, fixedExpenses, flexibleExpenses, monthlyAvailableForSavings },
-      scenarios: scenarioResults,
-      warnings,
-      activeScenario
+      warnings
     };
   }
 
@@ -1429,42 +1385,19 @@
     el.classList.toggle('good', level === 'good');
   }
 
-  function renderScenarioTable(state){
-    const tbody = document.querySelector('#scenarioTable tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    state.scenarios.forEach((scenario, index) => {
-      const model = scenario.model;
-      const tr = document.createElement('tr');
-      if (scenario.id === activeScenario) tr.classList.add('row-active');
-      tr.innerHTML = `
-        <td><input class="mini-input scenario-name" data-scenario-index="${index}" data-scenario-field="name" value="${String(scenario.name).replace(/"/g, '&quot;')}"></td>
-        <td><input class="mini-input" data-kind="percent" data-scenario-index="${index}" data-scenario-field="rate" value="${scenario.rate}"></td>
-        <td><input class="mini-input" data-kind="money" data-scenario-index="${index}" data-scenario-field="buydown" value="${scenario.buydown}"></td>
-        <td><input class="mini-input" data-kind="percent" data-scenario-index="${index}" data-scenario-field="down" value="${scenario.down}"></td>
-        <td><input class="mini-input" data-kind="percent" data-scenario-index="${index}" data-scenario-field="pmiRate" value="${scenario.pmiRate}"></td>
-        <td><input class="mini-input" data-kind="money" data-scenario-index="${index}" data-scenario-field="closingCostCredit" value="${scenario.closingCostCredit}"></td>
-        <td class="right">${money(model.loanAmount)}</td>
-        <td class="right">${displayMoney(model.pAndI, Number.isFinite(model.pAndI))}</td>
-        <td class="right">${money(model.pmiMonthly)}</td>
-        <td class="right">${money(model.pitia)}</td>
-        <td class="right">${money(model.cashToClose)}</td>
-        <td class="right">${money(model.remainingCash)}</td>
-        <td class="center table-action"><button type="button" class="btn secondary" data-apply-scenario="${index}">Use</button></td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
   function renderModel(state){
     if (!state.active){
-      ['contractDeposit','designDeposit','closingCostsOutput','downPaymentAmount','totalPrice','loanAmount','piCustom','pitia','pitiaTax','pitiaInsurance','pmiMonthly','pitiaHoa','cashToClose','remainingCash','contractDepositRow','designDepositRow','cashToCloseRow','budgetIncomeSummary','budgetPitia','budgetPitiaRow','fixedExpensesTotal','flexibleExpensesTotal','monthlySavingsAfterExpenses','upgradeCredit'].forEach(id => text(document.getElementById(id), '—'));
+      ['contractDeposit','designDeposit','closingCostsOutput','downPaymentAmount','totalPrice','loanAmount','piCustom','pitia','pitiaTax','pitiaInsurance','pmiMonthly','pitiaHoa','cashToClose','remainingCash','contractDepositRow','designDepositRow','cashToCloseRow','budgetIncomeSummary','budgetPitia','budgetPitiaRow','fixedExpensesTotal','flexibleExpensesTotal','monthlySavingsAfterExpenses','buydownCredit','unusedIncentive'].forEach(id => text(document.getElementById(id), '—'));
       text(document.getElementById('cashBufferStatus'), 'Starting cash + savings - deposits - closing.');
       text(document.getElementById('taxHelp'), 'Auto estimate appears after you enter the price fields.');
       text(document.getElementById('pmiHelp'), 'Applies only below 20% down.');
+      text(document.getElementById('closingHelp'), 'Enter non-point closing costs from your lender estimate or closing disclosure.');
+      text(document.getElementById('closingCreditHelp'), 'Auto covers closing costs first, up to total incentive.');
+      text(document.getElementById('buydownHelp'), 'Total point cost for the modeled rate; remaining incentive applies first.');
+      text(document.getElementById('buydownCreditHelp'), 'Auto uses incentive remaining after closing costs; any remainder is paid in cash.');
+      text(document.getElementById('incentiveHelp'), 'Closing-cost and buydown credits cannot exceed total incentive.');
       text(document.getElementById('modelNote'), 'Fill in the price, incentive, and loan fields to compare cash-to-close, monthly carry, and runway.');
       renderTimeline(state);
-      renderScenarioTable(state);
       return;
     }
     const c = state.core;
@@ -1498,15 +1431,16 @@
     text(document.getElementById('cashBufferStatus'), `${cashRemaining.buffer.label} ${cashRemaining.source}`);
     text(document.getElementById('taxHelp'), `${c.taxMethod}. Auto tax is ${money(c.autoMonthlyTax)} / month from ${state.inputs.assessmentRatioPct.toFixed(2)}% assessment × ${state.inputs.propertyTaxRatePct.toFixed(2)}% tax rate.`);
     text(document.getElementById('pmiHelp'), c.pmiMonthly > 0 ? `PMI estimate: ${money(c.pmiMonthly)} / month at ${c.pmiRatePct.toFixed(3)}% annual. PMI is lender-specific; replace with the lender quote.` : 'No PMI modeled at 20% down or higher.');
-    text(document.getElementById('closingHelp'), `Closing costs used in cash-to-close: ${money(c.closingCosts)}.`);
-    text(document.getElementById('unusedIncentive'), money(c.unusedIncentive));
+    text(document.getElementById('closingHelp'), `Non-point closing costs used in cash-to-close: ${money(c.closingCosts)}.`);
     text(document.getElementById('closingCreditHelp'), `Applied closing-cost credit: ${money(c.closingCostCredit)}.`);
-    text(document.getElementById('upgradeCredit'), money(c.upgradeCredit));
-    text(document.getElementById('upgradeCreditHelp'), `Applied to unpaid upgrades at closing: ${money(c.upgradeCredit)}.`);
-    text(document.getElementById('incentiveHelp'), `Buydown ${money(c.buydown)} + closing-cost credit ${money(c.closingCostCredit)} + upgrade credit ${money(c.upgradeCredit)} of ${money(c.totalIncentive)} total incentive.`);
-    text(document.getElementById('modelNote'), `Modeled rate: ${c.ratePct.toFixed(2)}%. Closing costs: ${money(c.closingCosts)}. Builder incentive also offsets unpaid upgrades at closing.`);
+    text(document.getElementById('buydownHelp'), c.buydown > 0 ? `Total rate buydown cost: ${money(c.buydown)}.` : 'Enter total point cost for a permanent rate buydown (if any).');
+    text(document.getElementById('buydownCredit'), money(c.buydownCredit));
+    text(document.getElementById('buydownCreditHelp'), c.buydown > 0 ? (c.buydownOutOfPocket > 0 ? `Cash needed for buydown remainder: ${money(c.buydownOutOfPocket)}.` : 'Covered in full by remaining incentive.') : 'No rate buydown modeled.');
+    text(document.getElementById('unusedIncentive'), money(c.unusedIncentive));
+    text(document.getElementById('incentiveHelp'), `Closing-cost credit ${money(c.closingCostCredit)} + buydown credit ${money(c.buydownCredit)} of ${money(c.totalIncentive)} total incentive.`);
+    const rateLabel = c.ratePct.toFixed(3).replace(/\.?0+$/, '');
+    text(document.getElementById('modelNote'), `Modeled rate: ${rateLabel}%. Closing costs: ${money(c.closingCosts)}${c.buydown > 0 ? ` + ${money(c.buydown)} buydown` : ''}. Incentive covers ${money(c.incentiveUsed)} of ${money(c.totalIncentive)}${c.buydownOutOfPocket > 0 ? ` (${money(c.buydownOutOfPocket)} buydown paid in cash)` : ''}.`);
     renderTimeline(state, timelineRows);
-    renderScenarioTable(state);
   }
 
   function recalc(){ renderModel(calculateModelState()); }
@@ -1556,7 +1490,7 @@
       events: compactEntries(actuals.events)
     };
     const payload = {
-      version: 4,
+      version: 5,
       fields: {},
       actuals: runwayActuals,
       runway: {
@@ -1568,9 +1502,7 @@
         rows: outputState.timeline.rows
       },
       assumptions: outputState.assumptions,
-      scenarios: scenarios,
       warnings: outputState.warnings,
-      activeScenario,
       outputs: outputState
     };
     fieldIds.forEach(id => { payload.fields[id] = document.getElementById(id)?.value ?? ''; });
@@ -1637,13 +1569,6 @@
         actuals.events[key] = value ?? '';
       });
     }
-    if (data && Array.isArray(data.scenarios)) {
-      scenarios = data.scenarios.map((s, index) => ({
-        id:s.id || String(index + 1), name:s.name || `Scenario ${index + 1}`, rate:s.rate ?? '',
-        buydown:s.buydown ?? '', down:s.down ?? '', pmiRate:s.pmiRate ?? '', closingCostCredit:s.closingCostCredit ?? ''
-      }));
-    }
-    activeScenario = data?.activeScenario || '';
     recalc();
     formatPlannerInputs();
   }
@@ -1660,12 +1585,6 @@
 
   document.addEventListener('input', (e) => {
     if (!e.target.matches('input, select')) return;
-    const scenarioIndex = e.target.dataset.scenarioIndex;
-    const scenarioField = e.target.dataset.scenarioField;
-    if (scenarioIndex != null && scenarioField) {
-      scenarios[Number(scenarioIndex)][scenarioField] = e.target.value;
-      return;
-    }
     const endingBalanceKey = e.target.dataset.endingBalance;
     if (endingBalanceKey) {
       actuals.endingBalances[endingBalanceKey] = e.target.value;
@@ -1691,14 +1610,6 @@
   });
   document.addEventListener('focusout', (e) => {
     if (!e.target.matches('input')) return;
-    const scenarioIndex = e.target.dataset.scenarioIndex;
-    const scenarioField = e.target.dataset.scenarioField;
-    if (scenarioIndex != null && scenarioField) {
-      if (scenarioField !== 'name') formatInputValue(e.target);
-      scenarios[Number(scenarioIndex)][scenarioField] = e.target.value;
-      recalc();
-      return;
-    }
     formatInputValue(e.target);
     const endingBalanceKey = e.target.dataset.endingBalance;
     if (endingBalanceKey) actuals.endingBalances[endingBalanceKey] = e.target.value;
@@ -1706,19 +1617,6 @@
     if (costOverrideKey) actuals.costs[costOverrideKey] = e.target.value;
     const eventOverrideKey = e.target.dataset.eventOverride;
     if (eventOverrideKey) actuals.events[eventOverrideKey] = e.target.value;
-    recalc();
-  });
-  document.getElementById('scenarioTable')?.addEventListener('click', (e) => {
-    const index = e.target.dataset.applyScenario;
-    if (index == null) return;
-    const scenario = scenarios[Number(index)];
-    activeScenario = scenario.id;
-    document.getElementById('lockRate').value = scenario.rate;
-    document.getElementById('buydown').value = scenario.buydown;
-    document.getElementById('down').value = scenario.down;
-    document.getElementById('pmiRate').value = scenario.pmiRate;
-    document.getElementById('closingCostCredit').value = scenario.closingCostCredit;
-    formatPlannerInputs();
     recalc();
   });
   document.getElementById('themeToggle').addEventListener('click', () => {
