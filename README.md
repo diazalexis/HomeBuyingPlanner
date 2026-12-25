@@ -1,49 +1,46 @@
-# Home Buying Planner
+# Home Planner
 
-A focused, browser-based planner for modeling the financial path to buying a home. It brings purchase price inputs, mortgage assumptions, cash-to-close, monthly budget impact, and a customizable cash runway into one static page.
+Plan a home purchase, then keep using the same plan to run the house. It is a static page with no accounts, no server and no build step.
 
-## Live Page
+[Open the planner](https://diazalexis.github.io/HomeBuyingPlanner/)
 
-[Open the Home Buying Planner](https://diazalexis.github.io/HomeBuyingPlanner/)
+## Before closing
 
-## What It Does
+- **Purchase:** price, loan, points, builder incentive and deposits, added up to the cash you need at closing and the monthly payment.
+- **Cash plan:** month-by-month cash through closing and beyond, including the gap before the first mortgage payment. Type a real balance over any forecast and the later months update.
+- **Budget:** take-home pay and spending for two people, with the housing payment added for you.
+- **Projects:** furniture, blinds, appliances and renovations. Anything with a month comes out of the cash plan.
+- **To-do:** a checklist whose dates follow your closing date.
 
-- Calculates total purchase price from base price, homesite premium, structural options, and design budget.
-- Models down payment, loan amount, monthly principal and interest, PMI, property taxes, insurance, HOA, and estimated PITIA.
-- Tracks builder or lender incentives across closing-cost credits, rate buydowns, and unused incentive amount.
-- Estimates contract deposit, design deposit, cash to close, and remaining cash buffer.
-- Includes a monthly household budget section for net income, fixed expenses, flexible expenses, and available savings.
-- Builds a monthly cash runway from a selected starting month through closing.
-- Lets runway rows be adjusted directly with editable event labels, housing costs, and ending balances.
-- Exports and imports planner state as JSON, including runway overrides and generated rows.
+## After closing
 
-## Why It Exists
+Choose **Record closing** and copy the figures from your Closing Disclosure. They replace the estimates everywhere, and the planner switches to its after-closing layout:
 
-Buying a home involves many numbers that change over time: incentives, rates, deposits, design selections, closing costs, savings, and timing. This planner is designed to keep those assumptions visible and easy to update without needing a spreadsheet.
+- **Overview:** equity, next payment, cash, the lowest month ahead and what is due soon.
+- **Loan:** balance and payoff date, extra payments, a refinance check and an escrow check.
+- **Upkeep:** recurring maintenance with calendar reminders (`.ics`), warranty end dates and a list of problems for the builder.
 
-The cash runway is especially useful when the timing of payments changes. For example, if a design deposit moves to a later month, the row-level housing cost can be adjusted while the main purchase model remains intact.
+Before you close, the overview can preview this layout using your plan. Recording closing can be undone.
 
-## How To Use It
+## Your data
 
-1. Open the live page.
-2. Enter the purchase, loan, incentive, cash, and monthly cost assumptions.
-3. Review the calculated payment, cash-to-close, deposits, and buffer.
-4. Choose the runway starting month and months to closing.
-5. Edit runway events, housing costs, or ending balances as real timing replaces estimates.
-6. Export JSON whenever you want to save a snapshot.
-7. Import a saved JSON file to restore a previous plan.
+- Everything is saved in your browser as you type. Nothing is uploaded.
+- Browser storage can be cleared, and it does not follow you to another device. Use **Export** to keep a backup and **Import** to load it.
+- Files exported from every earlier version still import.
+- **Do not commit exported files.** They hold personal finances and this repo is public. `.gitignore` skips the default file names.
 
-## Project Structure
-
-This is intentionally simple:
+## Files
 
 ```text
-index.html
-README.md
+index.html            page shell
+styles.css            styles, light and dark
+model.js              all calculations and the file format, with no page code
+app.js                screens, editing and saving
+tests/model.test.js   run with: node --test
 ```
 
-No build step, package install, or server is required for local use. Open `index.html` directly in a browser.
+To use it offline, download the folder and open `index.html`.
 
 ## Notes
 
-This planner is for personal planning and modeling. It is not financial, legal, tax, or lending advice. Replace estimates with lender-provided numbers as they become available.
+For personal planning only. It is not financial, legal, tax or lending advice. Property tax defaults (35% assessment ratio, 3.66% rate) are only estimates. Replace them with figures from your lender, county and insurer.
